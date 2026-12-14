@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>DeviceTopo</RootNamespace>
+    <AssemblyName>DeviceTopo</AssemblyName>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>DeviceTopo.ico</ApplicationIcon>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Version>1.2.0</Version>
+    <Product>DeviceTopo</Product>
+    <Description>Aygıt ve USB bağlantı topolojisi (canlı)</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Kurulum\**;publish\**;dist\**" />
+    <None Remove="Kurulum\**;publish\**;dist\**" />
+  </ItemGroup>
+
+</Project>
