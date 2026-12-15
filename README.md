@@ -2,6 +2,13 @@
 
 Windows 10/11 için canlı aygıt ve USB bağlantı topolojisi görüntüleyicisi.
 
+## İndir — v1.2.0 (Windows x64)
+
+- [Kurulum paketi](https://github.com/umutcanozcann/DeviceTopo/releases/download/v1.2.0/DeviceTopoUSB_Kurulum_1.2.0.exe) — SHA-256: `4afbd444d72888d888ecf579e02e1c49ccccba05c34bf92d0f048bb70b47ac03`
+- [Bağımsız çalıştırılabilir dosya](https://github.com/umutcanozcann/DeviceTopo/releases/download/v1.2.0/DeviceTopo.exe) — SHA-256: `99605885231f9e75951bd7bc2f88836ce027836568ae7b066116794c5a76330a`
+
+Her ikisi de .NET çalışma zamanı gerektirmeyen Windows x64 derlemeleridir. Dijital olarak imzalanmamışlardır; Windows SmartScreen uyarısı gösterebilir. [Sürüm sayfası](https://github.com/umutcanozcann/DeviceTopo/releases/tag/v1.2.0).
+
 - Aygıt ağacını, bağlantı konumlarını ve değişiklik günlüğünü gösterir.
 - USB denetleyicilerini, hub'ları, portları ve bağlı aygıtları görsel şemada gösterir.
 - USB bağlantı standardını ve ölçülebilen veri akışını görüntüler; USB ağ aygıtı hız sorgusu varsayılan olarak kapalıdır.
