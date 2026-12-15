@@ -1,30 +1,34 @@
 # DeviceTopo
 
-Windows 10/11 için canlı aygıt ve USB bağlantı topolojisi görüntüleyicisi.
+A live device-tree and USB connection topology viewer for Windows 10 and 11.
 
-## İndir — v1.2.0 (Windows x64)
+## Download — v1.2.0 (Windows x64)
 
-- [Kurulum paketi](https://github.com/umutcanozcann/DeviceTopo/releases/download/v1.2.0/DeviceTopoUSB_Kurulum_1.2.0.exe) — SHA-256: `4afbd444d72888d888ecf579e02e1c49ccccba05c34bf92d0f048bb70b47ac03`
-- [Bağımsız çalıştırılabilir dosya](https://github.com/umutcanozcann/DeviceTopo/releases/download/v1.2.0/DeviceTopo.exe) — SHA-256: `99605885231f9e75951bd7bc2f88836ce027836568ae7b066116794c5a76330a`
+- [Installer](https://github.com/umutcanozcann/DeviceTopo/releases/download/v1.2.0/DeviceTopoUSB_Kurulum_1.2.0.exe) — SHA-256: `4afbd444d72888d888ecf579e02e1c49ccccba05c34bf92d0f048bb70b47ac03`
+- [Standalone executable](https://github.com/umutcanozcann/DeviceTopo/releases/download/v1.2.0/DeviceTopo.exe) — SHA-256: `99605885231f9e75951bd7bc2f88836ce027836568ae7b066116794c5a76330a`
 
-Her ikisi de .NET çalışma zamanı gerektirmeyen Windows x64 derlemeleridir. Dijital olarak imzalanmamışlardır; Windows SmartScreen uyarısı gösterebilir. [Sürüm sayfası](https://github.com/umutcanozcann/DeviceTopo/releases/tag/v1.2.0).
+Both are self-contained Windows x64 builds; no separate .NET runtime installation is needed. The binaries are not code-signed, so Windows SmartScreen may display a warning. See the [release page](https://github.com/umutcanozcann/DeviceTopo/releases/tag/v1.2.0).
 
-- Aygıt ağacını, bağlantı konumlarını ve değişiklik günlüğünü gösterir.
-- USB denetleyicilerini, hub'ları, portları ve bağlı aygıtları görsel şemada gösterir.
-- USB bağlantı standardını ve ölçülebilen veri akışını görüntüler; USB ağ aygıtı hız sorgusu varsayılan olarak kapalıdır.
-- Görünümü PNG olarak ve aygıt listesini dışa aktarabilir.
+## Features
 
-## Gereksinimler
+- Browse the live device tree, connection locations, device properties, and a log of recent changes.
+- View USB controllers, hubs, ports, and attached devices in a visual topology diagram.
+- Inspect USB link standards and measurable data flow. USB network-adapter speed polling is off by default because it may disrupt some adapters.
+- Export the USB diagram as PNG and export device data.
 
-Windows x64 ve .NET 9 SDK (kaynak koddan derleme için). Uygulama Windows Forms ve Windows aygıt API'lerini kullanır; diğer işletim sistemlerinde çalışmaz.
+The current application interface is in Turkish.
+
+## Build from source
+
+Requires Windows x64 and the .NET 9 SDK. The app uses Windows Forms and Windows device APIs and does not run on other operating systems.
 
 ```powershell
 dotnet build .\DeviceTopo.csproj -c Release
 dotnet run --project .\DeviceTopo.csproj -c Release
 ```
 
-Bağımsız kurulum paketi üretmek için Windows'ta `Kurulum\kurulum_olustur.ps1` çalıştırın. Betik uygulamayı `win-x64` için yayımlar, .NET Framework derleyicisi ile kurulum programını oluşturur ve `dist\DeviceTopoUSB_Kurulum_1.2.0.exe` dosyasını üretir.
+To build the self-contained installer on Windows, run `Kurulum\kurulum_olustur.ps1`. It publishes the app for `win-x64`, compiles the installer with the .NET Framework compiler, and writes `dist\DeviceTopoUSB_Kurulum_1.2.0.exe`.
 
-> `--teshis` ve `--oku` seçenekleri tanılama/yük sınaması içindir. `--oku` seçili disklerden yoğun okuma yapabilir; üretim sisteminde dikkatsizce çalıştırmayın. Tanılama günlükleri ve yerel derleme çıktıları depoya dahil edilmez.
+> The `--teshis` and `--oku` options are for diagnostics and read-load testing. `--oku` can perform heavy reads on selected disks; use caution on production machines. Diagnostic logs and local build outputs are not included in this repository.
 
-Sürüm: 1.2.0. Lisans ayrıca belirtilmemiştir; kaynak kodun açık yayımlanması kullanım/yeniden dağıtım izni anlamına gelmez.
+Version: 1.2.0. No license has been specified. Publicly readable source code does not by itself grant permission to reuse or redistribute it.
