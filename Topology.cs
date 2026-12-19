@@ -97,58 +97,61 @@ public static class Topology
         bool live = Native.CM_Locate_DevNodeW(out uint inst, d.Id, 0) == Native.CR_SUCCESS;
         object? P(in DEVPROPKEY k) => live ? Native.GetProperty(inst, k) : null;
 
-        Add("Ad", d.Name);
-        Add("Aygıt örnek yolu", d.Id);
-        Add("Üst aygıt", d.ParentId);
-        Add("Alt aygıt sayısı", childCount);
-        Add("Sınıf", d.Class);
-        Add("Sınıf GUID", d.ClassGuid);
-        Add("Üretici", P(Native.Manufacturer));
-        Add("Aygıt açıklaması", P(Native.DeviceDesc));
-        Add("Veri yolunun bildirdiği ad", P(Native.BusReportedDeviceDesc));
-        Add("Konum bilgisi", d.Location);
-        Add("Konum yolları", P(Native.LocationPaths));
-        Add("Adres", P(Native.Address));
-        Add("Numaralandırıcı", P(Native.EnumeratorName));
-        Add("Donanım kimlikleri", P(Native.HardwareIds));
-        Add("Hizmet (sürücü)", P(Native.Service));
-        Add("Sürücü sağlayıcı", P(Native.DriverProvider));
-        Add("Sürücü sürümü", P(Native.DriverVersion));
-        Add("Sürücü tarihi", P(Native.DriverDate));
-        Add("Kapsayıcı kimliği", P(Native.ContainerId));
-        Add("PDO adı", P(Native.PdoName));
-        Add("İlk kurulum", P(Native.FirstInstallDate));
-        Add("Son bağlanma", P(Native.LastArrivalDate));
-        Add("Durum", StatusText(d));
-        Add("Durum bayrakları", $"0x{d.Status:X8}");
-        Add("Çıkarılabilir", (d.Status & Native.DN_REMOVABLE) != 0);
+        Add(L.T("Ad", "Name"), d.Name);
+        Add(L.T("Aygıt örnek yolu", "Device instance path"), d.Id);
+        Add(L.T("Üst aygıt", "Parent device"), d.ParentId);
+        Add(L.T("Alt aygıt sayısı", "Child devices"), childCount);
+        Add(L.T("Sınıf", "Class"), d.Class);
+        Add(L.T("Sınıf GUID", "Class GUID"), d.ClassGuid);
+        Add(L.T("Üretici", "Manufacturer"), P(Native.Manufacturer));
+        Add(L.T("Aygıt açıklaması", "Device description"), P(Native.DeviceDesc));
+        Add(L.T("Veri yolunun bildirdiği ad", "Bus-reported name"), P(Native.BusReportedDeviceDesc));
+        Add(L.T("Konum bilgisi", "Location info"), d.Location);
+        Add(L.T("Konum yolları", "Location paths"), P(Native.LocationPaths));
+        Add(L.T("Adres", "Address"), P(Native.Address));
+        Add(L.T("Numaralandırıcı", "Enumerator"), P(Native.EnumeratorName));
+        Add(L.T("Donanım kimlikleri", "Hardware IDs"), P(Native.HardwareIds));
+        Add(L.T("Hizmet (sürücü)", "Service (driver)"), P(Native.Service));
+        Add(L.T("Sürücü sağlayıcı", "Driver provider"), P(Native.DriverProvider));
+        Add(L.T("Sürücü sürümü", "Driver version"), P(Native.DriverVersion));
+        Add(L.T("Sürücü tarihi", "Driver date"), P(Native.DriverDate));
+        Add(L.T("Kapsayıcı kimliği", "Container ID"), P(Native.ContainerId));
+        Add(L.T("PDO adı", "PDO name"), P(Native.PdoName));
+        Add(L.T("İlk kurulum", "First installed"), P(Native.FirstInstallDate));
+        Add(L.T("Son bağlanma", "Last arrival"), P(Native.LastArrivalDate));
+        Add(L.T("Durum", "Status"), StatusText(d));
+        Add(L.T("Durum bayrakları", "Status flags"), $"0x{d.Status:X8}");
+        Add(L.T("Çıkarılabilir", "Removable"), (d.Status & Native.DN_REMOVABLE) != 0);
         return rows;
     }
 
     public static string StatusText(DeviceInfo d)
     {
-        if (d.HasProblem) return $"Sorun kodu {d.Problem}{ProblemName(d.Problem)}";
-        return d.Started ? "Çalışıyor" : "Başlatılmamış";
+        if (d.HasProblem) return L.T($"Sorun kodu {d.Problem}", $"Problem code {d.Problem}") + ProblemName(d.Problem);
+        return d.Started ? L.T("Çalışıyor", "Running") : L.T("Başlatılmamış", "Not started");
     }
 
     private static string ProblemName(uint code) => code switch
     {
-        10 => " (başlatılamadı)",
-        22 => " (devre dışı)",
-        24 => " (aygıt yok / düzgün çalışmıyor)",
-        28 => " (sürücü yüklü değil)",
-        43 => " (aygıt sorun bildirdi)",
+        10 => L.T(" (başlatılamadı)", " (cannot start)"),
+        22 => L.T(" (devre dışı)", " (disabled)"),
+        24 => L.T(" (aygıt yok / düzgün çalışmıyor)", " (not present / not working properly)"),
+        28 => L.T(" (sürücü yüklü değil)", " (driver not installed)"),
+        43 => L.T(" (aygıt sorun bildirdi)", " (device reported a problem)"),
         _ => "",
     };
 
+    /// <summary>Değeri olmayan alan için: "yok" / "none".</summary>
+    public static string None => L.T("yok", "none");
+
     private static string Format(object? v) => v switch
     {
-        null => "yok",
-        string s => s.Length == 0 ? "yok" : s,
-        string[] a => a.Length == 0 ? "yok" : string.Join("\r\n", a),
+        null => None,
+        string s => s.Length == 0 ? None : s,
+        string[] a => a.Length == 0 ? None : string.Join("\r\n", a),
         Guid g => g.ToString("B"),
-        DateTime t => t.ToString("dd.MM.yyyy HH:mm:ss"),
-        bool b => b ? "Evet" : "Hayır",
-        _ => v.ToString() ?? "yok",
+        DateTime t => t.ToString(L.DateTimeFormat),
+        bool b => b ? L.T("Evet", "Yes") : L.T("Hayır", "No"),
+        _ => v.ToString() ?? None,
     };
 }

@@ -1,4 +1,4 @@
-namespace DeviceTopo;
+﻿namespace DeviceTopo;
 
 /// <summary>USB hub ve aygıtlarının canlı, görsel topolojisi.</summary>
 public sealed class UsbTopoForm : Form
@@ -11,13 +11,15 @@ public sealed class UsbTopoForm : Form
     private readonly ListView _log = new() { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, ShowItemToolTips = true };
     private readonly ToolStripStatusLabel _status = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
     private readonly ToolStripStatusLabel _last = new();
-    private readonly ToolStripButton _empty = new("Boş portlar") { CheckOnClick = true, Checked = true, ToolTipText = "Boş port satırlarını göster/gizle" };
+    private readonly ToolStripButton _empty = new(L.T("Boş portlar", "Empty ports")) { CheckOnClick = true, Checked = true, ToolTipText = L.T("Boş port satırlarını göster/gizle", "Show/hide empty port rows") };
     private readonly ToolStripLabel _zoomLabel = new("%100");
-    private readonly ToolStripButton _netRate = new("Ağ aygıtı hızını ölç")
+    private readonly ToolStripButton _netRate = new(L.T("Ağ aygıtı hızını ölç", "Measure network device rate"))
     {
         CheckOnClick = true,
-        ToolTipText = "USB ağ bağdaştırıcılarının (Wi-Fi/Ethernet) veri akışını saniyede bir sürücüden sorgular." +
-                      "\nUSB Wi-Fi kartında, özellikle erişim noktası açıkken, bağlantıyı bozabilir; varsayılan kapalı.",
+        ToolTipText = L.T("USB ağ bağdaştırıcılarının (Wi-Fi/Ethernet) veri akışını saniyede bir sürücüden sorgular." +
+                           "\nUSB Wi-Fi kartında, özellikle erişim noktası açıkken, bağlantıyı bozabilir; varsayılan kapalı.",
+                           "Queries the driver once a second for the data rate of USB network adapters (Wi-Fi/Ethernet)." +
+                           "\nOn a USB Wi-Fi card, especially with a hotspot running, this can disrupt the connection; off by default."),
     };
 
     private readonly System.Windows.Forms.Timer _debounce = new() { Interval = 400 };
@@ -37,56 +39,57 @@ public sealed class UsbTopoForm : Form
     public UsbTopoForm(Action<string>? showInTree = null)
     {
         _showInTree = showInTree;
-        Text = "DeviceTopo — USB Topolojisi (canlı)";
+        Text = L.T("DeviceTopo — USB Topolojisi (canlı)", "DeviceTopo — USB Topology (live)");
         Width = 1500;
         Height = 900;
         StartPosition = FormStartPosition.CenterScreen;
         KeyPreview = true;
         if (Program.AppIcon != null) Icon = Program.AppIcon;
 
-        _details.Columns.Add("Özellik", 170);
-        _details.Columns.Add("Değer", 400);
-        _log.Columns.Add("Saat", 70);
-        _log.Columns.Add("Olay", 90);
-        _log.Columns.Add("Aygıt", 230);
-        _log.Columns.Add("Ayrıntı", 260);
+        _details.Columns.Add(L.T("Özellik", "Property"), 170);
+        _details.Columns.Add(L.T("Değer", "Value"), 400);
+        _log.Columns.Add(L.T("Saat", "Time"), 70);
+        _log.Columns.Add(L.T("Olay", "Event"), 90);
+        _log.Columns.Add(L.T("Aygıt", "Device"), 230);
+        _log.Columns.Add(L.T("Ayrıntı", "Detail"), 260);
 
         _scroll.Controls.Add(_canvas);
 
         var right = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
         right.Panel1.Controls.Add(_details);
         right.Panel2.Controls.Add(_log);
-        right.Panel2.Controls.Add(new Label { Text = "Son değişiklikler", Dock = DockStyle.Top, Height = 22, Padding = new Padding(4, 4, 0, 0) });
+        right.Panel2.Controls.Add(new Label { Text = L.T("Son değişiklikler", "Recent changes"), Dock = DockStyle.Top, Height = 22, Padding = new Padding(4, 4, 0, 0) });
 
         var main = new SplitContainer { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel2 };
         main.Panel1.Controls.Add(_scroll);
         main.Panel2.Controls.Add(right);
 
         var tools = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden };
-        tools.Items.Add(new ToolStripButton("Yenile", null, (_, _) => RequestScan()) { ToolTipText = "F5" });
+        tools.Items.Add(new ToolStripButton(L.T("Yenile", "Refresh"), null, (_, _) => RequestScan()) { ToolTipText = "F5" });
         tools.Items.Add(_empty);
-        tools.Items.Add(new ToolStripButton("Tümünü aç", null, (_, _) => SetAllCollapsed(false)));
+        tools.Items.Add(new ToolStripButton(L.T("Tümünü aç", "Expand all"), null, (_, _) => SetAllCollapsed(false)));
         tools.Items.Add(new ToolStripSeparator());
-        tools.Items.Add(new ToolStripButton("−", null, (_, _) => ZoomBy(-1)) { ToolTipText = "Uzaklaştır (Ctrl + tekerlek)" });
+        tools.Items.Add(new ToolStripButton("−", null, (_, _) => ZoomBy(-1)) { ToolTipText = L.T("Uzaklaştır (Ctrl + tekerlek)", "Zoom out (Ctrl + wheel)") });
         tools.Items.Add(_zoomLabel);
-        tools.Items.Add(new ToolStripButton("+", null, (_, _) => ZoomBy(1)) { ToolTipText = "Yakınlaştır (Ctrl + tekerlek)" });
+        tools.Items.Add(new ToolStripButton("+", null, (_, _) => ZoomBy(1)) { ToolTipText = L.T("Yakınlaştır (Ctrl + tekerlek)", "Zoom in (Ctrl + wheel)") });
         tools.Items.Add(new ToolStripSeparator());
         tools.Items.Add(_netRate);
         tools.Items.Add(new ToolStripSeparator());
-        tools.Items.Add(new ToolStripButton("Resim olarak kaydet…", null, (_, _) => SavePng()));
+        tools.Items.Add(new ToolStripButton(L.T("Resim olarak kaydet…", "Save as image…"), null, (_, _) => SavePng()));
         if (_showInTree != null)
-            tools.Items.Add(new ToolStripButton("Aygıt ağacında göster", null, (_, _) => ShowInTree()));
+            tools.Items.Add(new ToolStripButton(L.T("Aygıt ağacında göster", "Show in device tree"), null, (_, _) => ShowInTree()));
+        tools.Items.Add(L.Picker());
 
         var legend = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, Dock = DockStyle.Top };
-        legend.Items.Add(new ToolStripLabel("Bağlantı hızı:"));
-        void L(string t, Color c) => legend.Items.Add(new ToolStripLabel("■ " + t) { ForeColor = c });
-        L("USB 1 — 1,5 / 12 Mbit/s", UsbColors.Usb1);
-        L("USB 2 — 480 Mbit/s", UsbColors.Usb2);
-        L("USB 3 — 5 Gbit/s", UsbColors.Usb3);
-        L("USB 3 SuperSpeed+ — 10 / 20 Gbit/s", UsbColors.Usb3Plus);
-        L("⚠ olduğundan düşük hızda", UsbColors.Warn);
+        legend.Items.Add(new ToolStripLabel(L.T("Bağlantı hızı:", "Link speed:")));
+        void Leg(string t, Color c) => legend.Items.Add(new ToolStripLabel("■ " + t) { ForeColor = c });
+        Leg(L.T("USB 1 — 1,5 / 12 Mbit/s", "USB 1 — 1.5 / 12 Mbit/s"), UsbColors.Usb1);
+        Leg("USB 2 — 480 Mbit/s", UsbColors.Usb2);
+        Leg("USB 3 — 5 Gbit/s", UsbColors.Usb3);
+        Leg("USB 3 SuperSpeed+ — 10 / 20 Gbit/s", UsbColors.Usb3Plus);
+        Leg(L.T("⚠ olduğundan düşük hızda", "⚠ below its capable speed"), UsbColors.Warn);
         legend.Items.Add(new ToolStripSeparator());
-        legend.Items.Add(new ToolStripLabel("Çizgide akan beyaz noktalar: ölçülen veri akışı var") { ForeColor = UsbColors.Live });
+        legend.Items.Add(new ToolStripLabel(L.T("Çizgide akan beyaz noktalar: ölçülen veri akışı var", "White dots moving along a line: measured data flow")) { ForeColor = UsbColors.Live });
 
         var statusBar = new StatusStrip();
         statusBar.Items.Add(_status);
@@ -98,8 +101,8 @@ public sealed class UsbTopoForm : Form
         Controls.Add(statusBar);
 
         var menu = new ContextMenuStrip();
-        if (_showInTree != null) menu.Items.Add("Aygıt ağacında göster", null, (_, _) => ShowInTree());
-        menu.Items.Add("Ayrıntıları kopyala", null, (_, _) => CopyDetails());
+        if (_showInTree != null) menu.Items.Add(L.T("Aygıt ağacında göster", "Show in device tree"), null, (_, _) => ShowInTree());
+        menu.Items.Add(L.T("Ayrıntıları kopyala", "Copy details"), null, (_, _) => CopyDetails());
         _canvas.ContextMenuStrip = menu;
 
         _canvas.SelectionChanged += o => { _selected = o; ShowDetails(); };
@@ -188,7 +191,7 @@ public sealed class UsbTopoForm : Form
         }
         catch (Exception ex)
         {
-            _status.Text = "Tarama hatası: " + ex.Message;
+            _status.Text = L.T("Tarama hatası: ", "Scan error: ") + ex.Message;
         }
         finally
         {
@@ -213,21 +216,21 @@ public sealed class UsbTopoForm : Form
             {
                 if (!_prev.TryGetValue(id, out var old))
                 {
-                    AddLog("Bağlandı", v.Name, LinkName(v.Link), Color.FromArgb(198, 239, 206));
+                    AddLog(L.T("Bağlandı", "Connected"), v.Name, LinkName(v.Link), Color.FromArgb(198, 239, 206));
                     var physKey = PhysicalKeyFor(roots, id);
                     if (physKey != null) _canvas.Flash[physKey] = DateTime.Now.AddSeconds(HighlightSeconds);
                     changed = true;
                 }
                 else if (old.Link != v.Link)
                 {
-                    AddLog("Hız değişti", v.Name, $"{LinkName(old.Link)} → {LinkName(v.Link)}", Color.FromArgb(255, 235, 156));
+                    AddLog(L.T("Hız değişti", "Speed changed"), v.Name, $"{LinkName(old.Link)} → {LinkName(v.Link)}", Color.FromArgb(255, 235, 156));
                     changed = true;
                 }
             }
             foreach (var (id, v) in _prev)
                 if (!now.ContainsKey(id))
                 {
-                    AddLog("Çıkarıldı", v.Name, LinkName(v.Link), Color.FromArgb(255, 199, 206));
+                    AddLog(L.T("Çıkarıldı", "Removed"), v.Name, LinkName(v.Link), Color.FromArgb(255, 199, 206));
                     changed = true;
                 }
         }
@@ -250,8 +253,9 @@ public sealed class UsbTopoForm : Form
 
         int phys = UsbPhysical.AllHubs(roots).Count(h => !h.IsRoot);
         int devs = UsbPhysical.AllDevices(roots).Count();
-        _status.Text = $"{scan.Roots.Count} denetleyici · {phys} fiziksel hub ({scan.Hubs.Count - scan.Roots.Count} mantıksal) · {devs} aygıt · tarama {DateTime.Now:HH:mm:ss} ({scan.ElapsedMs} ms) · canlı izleme açık";
-        if (changed) _last.Text = $"Son değişiklik: {DateTime.Now:HH:mm:ss}";
+        _status.Text = L.T($"{scan.Roots.Count} denetleyici · {phys} fiziksel hub ({scan.Hubs.Count - scan.Roots.Count} mantıksal) · {devs} aygıt · tarama {DateTime.Now:HH:mm:ss} ({scan.ElapsedMs} ms) · canlı izleme açık",
+                           $"{scan.Roots.Count} controllers · {phys} physical hubs ({scan.Hubs.Count - scan.Roots.Count} logical) · {devs} devices · scan {DateTime.Now:HH:mm:ss} ({scan.ElapsedMs} ms) · live monitoring on");
+        if (changed) _last.Text = L.T("Son değişiklik: ", "Last change: ") + DateTime.Now.ToString("HH:mm:ss");
     }
 
     private string? _pendingSelect;
@@ -303,12 +307,12 @@ public sealed class UsbTopoForm : Form
 
     private static string LinkName(UsbLink l) => l switch
     {
-        UsbLink.Low => "USB 1 · 1,5 Mbit/s",
+        UsbLink.Low => L.T("USB 1 · 1,5 Mbit/s", "USB 1 · 1.5 Mbit/s"),
         UsbLink.Full => "USB 1 · 12 Mbit/s",
         UsbLink.High => "USB 2 · 480 Mbit/s",
         UsbLink.Super => "USB 3 · 5 Gbit/s",
         UsbLink.SuperPlus => "USB 3 · SuperSpeed+",
-        _ => "hız okunamadı",
+        _ => L.T("hız okunamadı", "speed unreadable"),
     };
 
     private async void MeasureRates()
@@ -366,8 +370,8 @@ public sealed class UsbTopoForm : Form
         switch (_selected)
         {
             case null:
-                rows.Add(("İpucu", "Ayrıntı için bir hub başlığına, port satırına ya da aygıt kutusuna tıklayın."));
-                rows.Add(("", "Hub başlığındaki ▾ / çift tık: portları katla / aç · Ctrl + tekerlek: yakınlaştır"));
+                rows.Add((L.T("İpucu", "Tip"), L.T("Ayrıntı için bir hub başlığına, port satırına ya da aygıt kutusuna tıklayın.", "Click a hub header, port row or device box for details.")));
+                rows.Add(("", L.T("Hub başlığındaki ▾ / çift tık: portları katla / aç · Ctrl + tekerlek: yakınlaştır", "▾ on a hub header / double-click: collapse / expand ports · Ctrl + wheel: zoom")));
                 break;
 
             case PDevice d:
@@ -376,36 +380,36 @@ public sealed class UsbTopoForm : Form
                 break;
 
             case PPort p:
-                rows.Add(("Fiziksel port", $"{p.Label} — {p.Owner.Title}"));
+                rows.Add((L.T("Fiziksel port", "Physical port"), $"{p.Label} — {p.Owner.Title}"));
                 foreach (var lane in p.Lanes)
                 {
-                    string which = UsbPhysical.IsSsLane(lane) ? "USB 3 hattı" : "USB 2 hattı";
-                    rows.Add((which, $"{lane.Hub.Name} · port {lane.Index} · {UsbTopology.StatusText(lane)} · destek: {UsbTopology.ProtocolsText(lane)}"));
-                    if (lane.Connected) rows.Add(($"{which} bağlantısı", UsbTopology.LinkLong(lane) + (lane.Device?.Name is { } n ? " — " + n : "")));
+                    string which = UsbPhysical.IsSsLane(lane) ? L.T("USB 3 hattı", "USB 3 lane") : L.T("USB 2 hattı", "USB 2 lane");
+                    rows.Add((which, $"{lane.Hub.Name} · port {lane.Index} · {UsbTopology.StatusText(lane)} · {L.T("destek", "supports")}: {UsbTopology.ProtocolsText(lane)}"));
+                    if (lane.Connected) rows.Add((L.T($"{which} bağlantısı", $"{which} link"), UsbTopology.LinkLong(lane) + (lane.Device?.Name is { } n ? " — " + n : "")));
                 }
-                rows.Add(("Konnektör", !p.PropsOk ? "okunamadı" : (p.TypeC ? "USB Type-C" : "Type-C değil") + (p.UserConnectable ? ", kullanıcıya açık" : ", dahili")));
-                rows.Add(("Takılı", p.Children.Count == 0 ? "yok" : string.Join(" | ", p.Children.Select(c => c is PHub h ? h.Title + " (hub)" : ((PDevice)c).Port.Device?.Name ?? "?"))));
+                rows.Add((L.T("Konnektör", "Connector"), UsbTopology.ConnectorText(p.PropsOk, p.TypeC, p.UserConnectable)));
+                rows.Add((L.T("Takılı", "Plugged in"), p.Children.Count == 0 ? Topology.None : string.Join(" | ", p.Children.Select(c => c is PHub h ? h.Title + " (hub)" : ((PDevice)c).Port.Device?.Name ?? "?"))));
                 break;
 
             case PHub h:
-                rows.Add(("Ad", h.Title));
-                rows.Add(("Tür", h.Kind));
-                if (h.IsRoot) rows.Add(("Denetleyici", h.Controller?.Name ?? "yok"));
+                rows.Add((L.T("Ad", "Name"), h.Title));
+                rows.Add((L.T("Tür", "Type"), h.Kind));
+                if (h.IsRoot) rows.Add((L.T("Denetleyici", "Controller"), h.Controller?.Name ?? Topology.None));
                 for (int i = 0; i < h.Halves.Count; i++)
                 {
                     var half = h.Halves[i];
-                    rows.Add(($"Mantıksal hub {i + 1}", $"{half.Name} · {UsbTopology.HubTypeText(half)} · {half.PortCount} port"));
-                    rows.Add(($"  örnek yolu", half.InstanceId));
-                    if (half.Error != null) rows.Add(("  hata", half.Error));
+                    rows.Add((L.T($"Mantıksal hub {i + 1}", $"Logical hub {i + 1}"), $"{half.Name} · {UsbTopology.HubTypeText(half)} · {half.PortCount} port"));
+                    rows.Add((L.T("  örnek yolu", "  instance path"), half.InstanceId));
+                    if (half.Error != null) rows.Add((L.T("  hata", "  error"), half.Error));
                 }
-                rows.Add(("Fiziksel port", h.Ports.Count.ToString()));
-                rows.Add(("Dolu port", h.Ports.Count(p => p.AnyConnected).ToString()));
+                rows.Add((L.T("Fiziksel port", "Physical ports"), h.Ports.Count.ToString()));
+                rows.Add((L.T("Dolu port", "Ports in use"), h.Ports.Count(p => p.AnyConnected).ToString()));
                 if (!h.IsRoot)
                 {
-                    rows.Add(("Üst bağlantı (USB 3 hattı)", h.UplinkSs is { Connected: true } ss ? UsbTopology.LinkLong(ss) : "yok"));
-                    rows.Add(("Üst bağlantı (USB 2 hattı)", h.UplinkHs is { Connected: true } hs ? UsbTopology.LinkLong(hs) : "yok"));
-                    rows.Add(("VID:PID", h.VidPid.Length == 0 ? "yok" : h.VidPid));
-                    rows.Add(("Kapsayıcı kimliği", UsbTopology.GetContainer(h.Main.InstanceId)));
+                    rows.Add((L.T("Üst bağlantı (USB 3 hattı)", "Uplink (USB 3 lane)"), h.UplinkSs is { Connected: true } ss ? UsbTopology.LinkLong(ss) : Topology.None));
+                    rows.Add((L.T("Üst bağlantı (USB 2 hattı)", "Uplink (USB 2 lane)"), h.UplinkHs is { Connected: true } hs ? UsbTopology.LinkLong(hs) : Topology.None));
+                    rows.Add(("VID:PID", h.VidPid.Length == 0 ? Topology.None : h.VidPid));
+                    rows.Add((L.T("Kapsayıcı kimliği", "Container ID"), UsbTopology.GetContainer(h.Main.InstanceId)));
                 }
                 var devs = Flatten(h).ToList();
                 var measured = devs.Where(d => _canvas.Rates.TryGetValue(d.Port.DeviceId ?? "", out var r) && r.InBps != null).ToList();
@@ -413,9 +417,10 @@ public sealed class UsbTopoForm : Form
                 {
                     double i2 = measured.Sum(d => _canvas.Rates[d.Port.DeviceId!].InBps ?? 0);
                     double o2 = measured.Sum(d => _canvas.Rates[d.Port.DeviceId!].OutBps ?? 0);
-                    rows.Add(("Σ veri akışı (ölçülebilen aygıtlar)", $"↓ {RateInfo.Fmt(i2)} ↑ {RateInfo.Fmt(o2)} — {measured.Count}/{devs.Count} aygıt ölçülebiliyor"));
+                    rows.Add((L.T("Σ veri akışı (ölçülebilen aygıtlar)", "Σ data rate (measurable devices)"),
+                        $"↓ {RateInfo.Fmt(i2)} ↑ {RateInfo.Fmt(o2)} — " + L.T($"{measured.Count}/{devs.Count} aygıt ölçülebiliyor", $"{measured.Count}/{devs.Count} devices measurable")));
                 }
-                else rows.Add(("Σ veri akışı", $"bu hub altında ölçülebilen aygıt yok ({devs.Count} aygıt)"));
+                else rows.Add((L.T("Σ veri akışı", "Σ data rate"), L.T($"bu hub altında ölçülebilen aygıt yok ({devs.Count} aygıt)", $"no measurable devices under this hub ({devs.Count} devices)")));
                 break;
         }
         return rows;
@@ -438,7 +443,7 @@ public sealed class UsbTopoForm : Form
         foreach (var (k, v) in DetailRows())
         {
             var it = new ListViewItem(new[] { k, v }) { ToolTipText = v };
-            if (k == "UYARI") it.ForeColor = UsbColors.Warn;
+            if (k == UsbTopology.WarningLabel) it.ForeColor = UsbColors.Warn;
             _details.Items.Add(it);
         }
         _details.EndUpdate();
@@ -467,8 +472,8 @@ public sealed class UsbTopoForm : Form
     {
         using var dlg = new SaveFileDialog
         {
-            Filter = "PNG resmi (*.png)|*.png",
-            FileName = $"usb_topolojisi_{DateTime.Now:yyyyMMdd_HHmmss}.png",
+            Filter = L.T("PNG resmi (*.png)|*.png", "PNG image (*.png)|*.png"),
+            FileName = L.T("usb_topolojisi_", "usb_topology_") + $"{DateTime.Now:yyyyMMdd_HHmmss}.png",
         };
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
         using var bmp = _canvas.RenderBitmap(DeviceDpi / 96f * 1.25f);

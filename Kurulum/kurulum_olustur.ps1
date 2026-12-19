@@ -3,7 +3,7 @@
 # 2) .NET Framework csc.exe ile kurulum programını derler, yayımlanan exe'yi içine gömer
 $ErrorActionPreference = 'Stop'
 $kok = Split-Path $PSScriptRoot
-$surum = '1.2.0'
+$surum = '1.3.0'
 Set-Location $kok
 
 if (-not (Test-Path "$kok\DeviceTopo.ico")) { & "$PSScriptRoot\simge_olustur.ps1" }

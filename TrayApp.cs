@@ -42,6 +42,40 @@ internal static class Ayarlar
         set => Yaz("AgHiziOlc", value ? 1 : 0);
     }
 
+    /// <summary>HKCU\Software\DeviceTopoUSB var mı (uygulama bu kullanıcıda daha önce ayar yazmış mı).</summary>
+    public static bool AnahtarVar
+    {
+        get
+        {
+            try { using var k = Registry.CurrentUser.OpenSubKey(Yol); return k != null; }
+            catch { return false; }
+        }
+    }
+
+    /// <summary>Arayüz dili: "tr", "en" ya da null (seçilmemiş: Windows diline göre).</summary>
+    public static string? Dil
+    {
+        get
+        {
+            try
+            {
+                using var k = Registry.CurrentUser.OpenSubKey(Yol);
+                return k?.GetValue("Dil") as string;
+            }
+            catch { return null; }
+        }
+        set
+        {
+            try
+            {
+                using var k = Registry.CurrentUser.CreateSubKey(Yol);
+                if (value is null) k.DeleteValue("Dil", false);
+                else k.SetValue("Dil", value, RegistryValueKind.String);
+            }
+            catch { }
+        }
+    }
+
     public static bool ArkaPlanBilgisiGosterildi
     {
         get => Oku("ArkaPlanBilgisi", 0) != 0;
@@ -100,13 +134,12 @@ internal sealed class TrayApp : ApplicationContext
     private readonly NotifyIcon _icon = new();
     private readonly UsbWatcher _watcher;
     private readonly Control _invoker = new();
-    private readonly ToolStripMenuItem _bildirim = new("USB takılınca bildir") { CheckOnClick = true };
-    private readonly ToolStripMenuItem _otomatik = new("Windows açılışında başlat") { CheckOnClick = true };
     private readonly EventWaitHandle? _goster, _cik;
     private readonly Thread? _dinleyici;
     private UsbTopoForm? _form;
     private string? _sonAnahtar;
     private volatile bool _bitiyor;
+    private bool _dilDegisiyor;
 
     public TrayApp(bool pencereyiAc, EventWaitHandle? goster, EventWaitHandle? cik)
     {
@@ -115,23 +148,8 @@ internal sealed class TrayApp : ApplicationContext
         _cik = cik;
 
         _icon.Icon = TrayIcon();
-        _icon.Text = "DeviceTopo USB — USB takılınca bildirir";
-        var menu = new ContextMenuStrip();
-        var ac = new ToolStripMenuItem("USB topolojisini aç", null, (_, _) => PencereyiGoster(null)) { Font = new Font(SystemFonts.MenuFont ?? Control.DefaultFont, FontStyle.Bold) };
-        menu.Items.Add(ac);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(_bildirim);
-        menu.Items.Add(_otomatik);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Çıkış", null, (_, _) => Cik());
-        menu.Opening += (_, _) =>
-        {
-            _bildirim.Checked = Ayarlar.Bildirim;
-            _otomatik.Checked = Ayarlar.OtomatikBaslat;
-        };
-        _bildirim.CheckedChanged += (_, _) => Ayarlar.Bildirim = _bildirim.Checked;
-        _otomatik.CheckedChanged += (_, _) => Ayarlar.OtomatikBaslat = _otomatik.Checked;
-        _icon.ContextMenuStrip = menu;
+        MenuyuKur();
+        L.Changed += DilDegisti;
         _icon.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) PencereyiGoster(null); };
         _icon.BalloonTipClicked += (_, _) => PencereyiGoster(_sonAnahtar);
         _icon.Visible = true;
@@ -147,6 +165,47 @@ internal sealed class TrayApp : ApplicationContext
 
         if (pencereyiAc) PencereyiGoster(null);
     }
+
+    private void MenuyuKur()
+    {
+        _icon.Text = L.T("DeviceTopo USB — USB takılınca bildirir", "DeviceTopo USB — notifies when USB is plugged in");
+        var bildirim = new ToolStripMenuItem(L.T("USB takılınca bildir", "Notify when USB is plugged in")) { CheckOnClick = true };
+        var otomatik = new ToolStripMenuItem(L.T("Windows açılışında başlat", "Start with Windows")) { CheckOnClick = true };
+        var menu = new ContextMenuStrip();
+        var ac = new ToolStripMenuItem(L.T("USB topolojisini aç", "Open USB topology"), null, (_, _) => PencereyiGoster(null)) { Font = new Font(SystemFonts.MenuFont ?? Control.DefaultFont, FontStyle.Bold) };
+        menu.Items.Add(ac);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(bildirim);
+        menu.Items.Add(otomatik);
+        menu.Items.Add(L.Menu());
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(L.T("Çıkış", "Exit"), null, (_, _) => Cik());
+        menu.Opening += (_, _) =>
+        {
+            bildirim.Checked = Ayarlar.Bildirim;
+            otomatik.Checked = Ayarlar.OtomatikBaslat;
+        };
+        bildirim.CheckedChanged += (_, _) => Ayarlar.Bildirim = bildirim.Checked;
+        otomatik.CheckedChanged += (_, _) => Ayarlar.OtomatikBaslat = otomatik.Checked;
+        var eski = _icon.ContextMenuStrip;
+        _icon.ContextMenuStrip = menu;
+        eski?.Dispose();
+    }
+
+    /// <summary>Dil değişince tepsi menüsü yeniden kurulur; açık pencere aynı yer ve boyutta yeni dille yeniden açılır.</summary>
+    private void DilDegisti() => _invoker.BeginInvoke(() =>
+    {
+        if (_bitiyor) return;
+        MenuyuKur();
+        if (_form is not { IsDisposed: false } eski) return;
+        var bounds = eski.WindowState == FormWindowState.Normal ? eski.Bounds : eski.RestoreBounds;
+        var state = eski.WindowState == FormWindowState.Minimized ? FormWindowState.Normal : eski.WindowState;
+        _dilDegisiyor = true;
+        eski.Close();
+        _dilDegisiyor = false;
+        _form = null;
+        PencereyiGoster(null, bounds, state);
+    });
 
     private static Icon TrayIcon()
     {
@@ -176,17 +235,26 @@ internal sealed class TrayApp : ApplicationContext
         }
     }
 
-    public void PencereyiGoster(string? secilecek)
+    public void PencereyiGoster(string? secilecek) => PencereyiGoster(secilecek, null, FormWindowState.Normal);
+
+    private void PencereyiGoster(string? secilecek, Rectangle? bounds, FormWindowState state)
     {
         if (_form is null || _form.IsDisposed)
         {
             _form = new UsbTopoForm();
+            if (bounds is { } b)
+            {
+                _form.StartPosition = FormStartPosition.Manual;
+                _form.Bounds = b;
+                _form.WindowState = state;
+            }
             _form.FormClosed += (_, _) =>
             {
-                if (_bitiyor || Ayarlar.ArkaPlanBilgisiGosterildi) return;
+                if (_bitiyor || _dilDegisiyor || Ayarlar.ArkaPlanBilgisiGosterildi) return;
                 Ayarlar.ArkaPlanBilgisiGosterildi = true;
-                _icon.ShowBalloonTip(5000, "DeviceTopo USB arka planda çalışıyor",
-                    "Takılan USB aygıtları bildirilecek. Pencereyi açmak için tepsi simgesine tıklayın; çıkmak için sağ tıklayıp Çıkış'ı seçin.",
+                _icon.ShowBalloonTip(5000, L.T("DeviceTopo USB arka planda çalışıyor", "DeviceTopo USB is running in the background"),
+                    L.T("Takılan USB aygıtları bildirilecek. Pencereyi açmak için tepsi simgesine tıklayın; çıkmak için sağ tıklayıp Çıkış'ı seçin.",
+                        "Plugged-in USB devices will be reported. Click the tray icon to open the window; right-click and choose Exit to quit."),
                     ToolTipIcon.Info);
                 _sonAnahtar = null;
             };
@@ -224,7 +292,7 @@ internal sealed class TrayApp : ApplicationContext
             baslik = $"{UsbTopology.GenerationText(a.Link)} · {a.Name}";
             var satirlar = new List<string>
             {
-                (a.IsHub ? $"{a.HubPorts} portlu hub takıldı · " : "Bağlantı: ") + a.ModeText,
+                (a.IsHub ? L.T($"{a.HubPorts} portlu hub takıldı · ", $"{a.HubPorts}-port hub plugged in · ") : L.T("Bağlantı: ", "Link: ")) + a.ModeText,
                 a.Where,
             };
             if (a.Warning != null) satirlar.Add("⚠ " + a.Warning);
@@ -232,11 +300,11 @@ internal sealed class TrayApp : ApplicationContext
         }
         else
         {
-            baslik = $"{yeni.Count} USB aygıtı takıldı";
+            baslik = L.T($"{yeni.Count} USB aygıtı takıldı", $"{yeni.Count} USB devices plugged in");
             var satirlar = yeni.Take(4).Select(a =>
                 $"{(a.Warning != null ? "⚠ " : "")}{UsbTopology.GenerationText(a.Link)} · {Kes(a.Name, 30)}{(a.IsHub ? " (hub)" : "")}").ToList();
-            if (yeni.Count > 4) satirlar.Add($"+{yeni.Count - 4} aygıt daha");
-            if (uyari) satirlar.Add("⚠ Düşük hızda çalışan var — ayrıntı için tıklayın.");
+            if (yeni.Count > 4) satirlar.Add(L.T($"+{yeni.Count - 4} aygıt daha", $"+{yeni.Count - 4} more"));
+            if (uyari) satirlar.Add(L.T("⚠ Düşük hızda çalışan var — ayrıntı için tıklayın.", "⚠ Some run below their speed — click for details."));
             metin = string.Join("\n", satirlar);
         }
         return (Kes(baslik, 63), Kes(metin, 255), uyari);
@@ -254,6 +322,7 @@ internal sealed class TrayApp : ApplicationContext
     {
         if (_bitiyor) return;
         _bitiyor = true;
+        L.Changed -= DilDegisti;
         _icon.Visible = false;
         _watcher.Dispose();
         if (_form is { IsDisposed: false }) _form.Close();

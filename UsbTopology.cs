@@ -158,12 +158,12 @@ public static class UsbTopology
                 {
                     match = kids.FirstOrDefault(c => !matched.Contains(c.Id) &&
                         string.Equals(DriverOf(c.Id, driverCache), port.DriverKey, StringComparison.OrdinalIgnoreCase));
-                    if (match != null) port.MatchedBy = "sürücü anahtarı";
+                    if (match != null) port.MatchedBy = L.T("sürücü anahtarı", "driver key");
                 }
                 if (match is null)
                 {
                     match = kids.FirstOrDefault(c => !matched.Contains(c.Id) && AddressOf(c.Id) == (uint)port.Index);
-                    if (match != null) port.MatchedBy = "port adresi";
+                    if (match != null) port.MatchedBy = L.T("port adresi", "port address");
                 }
                 if (match is null) continue;
                 matched.Add(match.Id);
@@ -253,7 +253,7 @@ public static class UsbTopology
         using var h = UsbNative.OpenHub(hub.Path);
         if (h is null)
         {
-            hub.Error = "hub açılamadı";
+            hub.Error = L.T("hub açılamadı", "hub could not be opened");
             return;
         }
 
@@ -265,7 +265,7 @@ public static class UsbTopology
             var info = UsbNative.Ioctl(h, UsbNative.IOCTL_USB_GET_HUB_INFORMATION_EX, new byte[256], out int hn);
             if (info is null || hn < 6)
             {
-                hub.Error = "hub bilgisi okunamadı";
+                hub.Error = L.T("hub bilgisi okunamadı", "hub information unreadable");
                 return;
             }
             hi = ((int)BitConverter.ToUInt32(info, 0), BitConverter.ToUInt16(info, 4));
@@ -451,7 +451,7 @@ public static class UsbTopology
             if (p.BusName != null && !IsGenericName(p.BusName)) return p.BusName;
             if (p.Functions.Count > 0 && name is null) return p.Functions[0];
         }
-        return name ?? $"Aygıt {p.Vid:X4}:{p.Pid:X4}";
+        return name ?? L.T($"Aygıt {p.Vid:X4}:{p.Pid:X4}", $"Device {p.Vid:X4}:{p.Pid:X4}");
     }
 
     /// <summary>"USB 3" / "USB 2" / "USB 1" — bildirim başlığı için.</summary>
@@ -463,54 +463,58 @@ public static class UsbTopology
         _ => "USB",
     };
 
+    /// <summary>Okunamayan değer: "okunamadı" / "unreadable".</summary>
+    public static string Unreadable => L.T("okunamadı", "unreadable");
+
     public static string LinkShort(UsbPort p) => p.Link switch
     {
-        UsbLink.Low => "USB 1 · 1,5 Mbit/s",
+        UsbLink.Low => L.T("USB 1 · 1,5 Mbit/s", "USB 1 · 1.5 Mbit/s"),
         UsbLink.Full => "USB 1 · 12 Mbit/s",
         UsbLink.High => "USB 2 · 480 Mbit/s",
         UsbLink.Super => "USB 3 · 5 Gbit/s",
-        UsbLink.SuperPlus => p.SspOk ? $"USB 3 · {Gbps(p.RxLaneGbps * p.RxLanes)} Gbit/s" : "USB 3 SS+ · hız okunamadı",
-        _ => "hız okunamadı",
+        UsbLink.SuperPlus => p.SspOk ? $"USB 3 · {Gbps(p.RxLaneGbps * p.RxLanes)} Gbit/s" : L.T("USB 3 SS+ · hız okunamadı", "USB 3 SS+ · speed unreadable"),
+        _ => L.T("hız okunamadı", "speed unreadable"),
     };
 
     public static string LinkLong(UsbPort p) => p.Link switch
     {
-        UsbLink.Low => "Low Speed — 1,5 Mbit/s (USB 1.x)",
+        UsbLink.Low => L.T("Low Speed — 1,5 Mbit/s (USB 1.x)", "Low Speed — 1.5 Mbit/s (USB 1.x)"),
         UsbLink.Full => "Full Speed — 12 Mbit/s (USB 1.x)",
         UsbLink.High => "High Speed — 480 Mbit/s (USB 2.0)",
         UsbLink.Super => "SuperSpeed — 5 Gbit/s (USB 3.x Gen 1)",
         UsbLink.SuperPlus => p.SspOk
-            ? $"SuperSpeed+ — {Gbps(p.RxLaneGbps * p.RxLanes)} Gbit/s (USB 3.x, {p.RxLanes} hat × {Gbps(p.RxLaneGbps)} Gbit/s)"
-            : "SuperSpeed+ — hız değeri okunamadı",
-        _ => "okunamadı",
+            ? L.T($"SuperSpeed+ — {Gbps(p.RxLaneGbps * p.RxLanes)} Gbit/s (USB 3.x, {p.RxLanes} hat × {Gbps(p.RxLaneGbps)} Gbit/s)",
+                  $"SuperSpeed+ — {Gbps(p.RxLaneGbps * p.RxLanes)} Gbit/s (USB 3.x, {p.RxLanes} lane(s) × {Gbps(p.RxLaneGbps)} Gbit/s)")
+            : L.T("SuperSpeed+ — hız değeri okunamadı", "SuperSpeed+ — speed value unreadable"),
+        _ => Unreadable,
     };
 
-    private static string Gbps(double v) => v.ToString(v % 1 == 0 ? "0" : "0.#", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"));
+    private static string Gbps(double v) => v.ToString(v % 1 == 0 ? "0" : "0.#", L.Num);
 
-    public static string HubTypeText(UsbHub h) => !h.InfoOk ? "tür okunamadı" : h.HubType switch
+    public static string HubTypeText(UsbHub h) => !h.InfoOk ? L.T("tür okunamadı", "type unreadable") : h.HubType switch
     {
-        1 => "Kök hub",
+        1 => L.T("Kök hub", "Root hub"),
         2 => "USB 2.0 hub",
         3 => "USB 3.x hub",
-        _ => $"tür {h.HubType}",
+        _ => L.T($"tür {h.HubType}", $"type {h.HubType}"),
     };
 
     public static string StatusText(UsbPort p)
     {
-        if (!p.InfoOk) return "port bilgisi okunamadı";
+        if (!p.InfoOk) return L.T("port bilgisi okunamadı", "port information unreadable");
         return p.ConnectionStatus switch
         {
-            0 => "boş",
-            1 => "bağlı",
-            2 => "numaralandırma başarısız",
-            3 => "genel hata",
-            4 => "aşırı akım",
-            5 => "yetersiz güç",
-            6 => "yetersiz bant genişliği",
-            7 => "hub iç içe sınırı aşıldı",
-            8 => "eski aygıt (desteklenmiyor)",
-            9 => "aygıt sıfırlanıyor",
-            _ => $"durum {p.ConnectionStatus}",
+            0 => L.T("boş", "empty"),
+            1 => L.T("bağlı", "connected"),
+            2 => L.T("numaralandırma başarısız", "enumeration failed"),
+            3 => L.T("genel hata", "general failure"),
+            4 => L.T("aşırı akım", "overcurrent"),
+            5 => L.T("yetersiz güç", "not enough power"),
+            6 => L.T("yetersiz bant genişliği", "not enough bandwidth"),
+            7 => L.T("hub iç içe sınırı aşıldı", "hub nesting limit exceeded"),
+            8 => L.T("eski aygıt (desteklenmiyor)", "legacy device (unsupported)"),
+            9 => L.T("aygıt sıfırlanıyor", "device resetting"),
+            _ => L.T($"durum {p.ConnectionStatus}", $"status {p.ConnectionStatus}"),
         };
     }
 
@@ -523,53 +527,67 @@ public static class UsbTopology
 
     public static string ProtocolsText(UsbPort p)
     {
-        if (!p.V2Ok) return "okunamadı";
+        if (!p.V2Ok) return Unreadable;
         var l = new List<string>();
         if (p.PortUsb1) l.Add("USB 1.1");
         if (p.PortUsb2) l.Add("USB 2.0");
         if (p.PortUsb3) l.Add("USB 3.x");
-        return l.Count == 0 ? "yok" : string.Join(", ", l);
+        return l.Count == 0 ? Topology.None : string.Join(", ", l);
     }
+
+    /// <summary>Ayrıntı tablosunda turuncu gösterilen uyarı satırının etiketi.</summary>
+    public static string WarningLabel => L.T("UYARI", "WARNING");
+
+    /// <summary>Konnektör özeti: Type-C mi, kullanıcıya açık mı, hata ayıklama destekli mi.</summary>
+    public static string ConnectorText(bool ok, bool typeC, bool userConnectable, bool debug = false, bool longForm = false) =>
+        !ok ? Unreadable
+            : (typeC ? "USB Type-C" : L.T("Type-C değil", "not Type-C"))
+              + (userConnectable ? L.T(", kullanıcıya açık", ", user-accessible")
+                                 : longForm ? L.T(", dahili (dışarıdan erişilmez)", ", internal (not reachable from outside)") : L.T(", dahili", ", internal"))
+              + (debug ? L.T(", hata ayıklama destekli", ", debug-capable") : "");
 
     /// <summary>Seçilen port/aygıt için ayrıntı satırları. Okunamayan "okunamadı"/"yok".</summary>
     public static List<(string, string)> PortDetails(UsbPort p, RateInfo? rate)
     {
+        string none = Topology.None;
         var r = new List<(string, string)>
         {
             ("Hub", $"{p.Hub.Name} ({HubTypeText(p.Hub)})"),
             ("Port", p.Index.ToString()),
-            ("Port durumu", StatusText(p)),
-            ("Portun desteklediği", ProtocolsText(p)),
-            ("Konnektör", !p.PropsOk ? "okunamadı" : (p.TypeC ? "USB Type-C" : "Type-C değil") + (p.UserConnectable ? ", kullanıcıya açık" : ", dahili (dışarıdan erişilmez)") + (p.DebugCapable ? ", hata ayıklama destekli" : "")),
-            ("Eş port (USB 2/3 çifti)", p.CompanionPort == 0 ? "yok" : $"{p.CompanionHub?.Name ?? p.CompanionHubName ?? "?"} · port {p.CompanionPort}"),
+            (L.T("Port durumu", "Port status"), StatusText(p)),
+            (L.T("Portun desteklediği", "Port supports"), ProtocolsText(p)),
+            (L.T("Konnektör", "Connector"), ConnectorText(p.PropsOk, p.TypeC, p.UserConnectable, p.DebugCapable, longForm: true)),
+            (L.T("Eş port (USB 2/3 çifti)", "Companion port (USB 2/3 pair)"), p.CompanionPort == 0 ? none : $"{p.CompanionHub?.Name ?? p.CompanionHubName ?? "?"} · port {p.CompanionPort}"),
         };
         if (!p.Connected) return r;
-        r.Add(("Aygıt", p.Device?.Name ?? "eşleşen aygıt düğümü yok"));
-        r.Add(("Bağlantı hızı (şu an)", LinkLong(p)));
+        r.Add((L.T("Aygıt", "Device"), p.Device?.Name ?? L.T("eşleşen aygıt düğümü yok", "no matching device node")));
+        r.Add((L.T("Bağlantı hızı (şu an)", "Link speed (now)"), LinkLong(p)));
         if (p.V2Ok)
         {
-            string cap = p.SSPCapable ? "SuperSpeed+" : p.SSCapable ? "SuperSpeed (USB 3)" : "USB 2 ya da altı";
-            r.Add(("Aygıtın yapabildiği", cap));
+            string cap = p.SSPCapable ? "SuperSpeed+" : p.SSCapable ? "SuperSpeed (USB 3)" : L.T("USB 2 ya da altı", "USB 2 or lower");
+            r.Add((L.T("Aygıtın yapabildiği", "Device capability"), cap));
         }
         if (p.Underperforming)
-            r.Add(("UYARI", "Aygıt daha yüksek hız destekliyor, ama düşük hızda çalışıyor (kablo, port ya da ara hub USB 2 olabilir)"));
+            r.Add((WarningLabel, L.T("Aygıt daha yüksek hız destekliyor, ama düşük hızda çalışıyor (kablo, port ya da ara hub USB 2 olabilir)",
+                                     "The device supports a higher speed but is running slower (the cable, port or an intermediate hub may be USB 2)")));
         if (rate != null)
         {
-            r.Add(("Veri akışı (ölçülen)", rate.Text));
-            r.Add(("Ölçüm kaynağı", rate.Source));
+            r.Add((L.T("Veri akışı (ölçülen)", "Data rate (measured)"), rate.Text));
+            r.Add((L.T("Ölçüm kaynağı", "Measurement source"), rate.Source));
         }
-        else r.Add(("Veri akışı (ölçülen)", "ölçülemiyor — Windows bu aygıt sınıfı için sayaç sunmuyor"));
-        r.Add(("USB sürümü (bcdUSB)", BcdText(p.BcdUsb)));
+        else r.Add((L.T("Veri akışı (ölçülen)", "Data rate (measured)"),
+                    L.T("ölçülemiyor — Windows bu aygıt sınıfı için sayaç sunmuyor", "not measurable — Windows provides no counters for this device class")));
+        r.Add((L.T("USB sürümü (bcdUSB)", "USB version (bcdUSB)"), BcdText(p.BcdUsb)));
         r.Add(("VID:PID", $"{p.Vid:X4}:{p.Pid:X4}"));
-        r.Add(("Aygıt sürümü (bcdDevice)", BcdText(p.BcdDevice)));
-        r.Add(("Aygıt sınıfı", $"0x{p.DevClass:X2}"));
-        r.Add(("USB adresi", p.Address.ToString()));
-        r.Add(("Açık boru (endpoint) sayısı", p.OpenPipes.ToString()));
-        r.Add(("Hub mı", p.IsHub ? "Evet" : "Hayır"));
-        r.Add(("Alt işlevler", p.Functions.Count == 0 ? "yok" : string.Join(" | ", p.Functions)));
-        r.Add(("Aygıt örnek yolu", p.DeviceId ?? "yok"));
-        r.Add(("Sürücü anahtarı", p.DriverKey ?? "okunamadı"));
-        r.Add(("Eşleştirme yöntemi", p.MatchedBy ?? "eşleşmedi"));
+        r.Add((L.T("Aygıt sürümü (bcdDevice)", "Device version (bcdDevice)"), BcdText(p.BcdDevice)));
+        r.Add((L.T("Aygıt sınıfı", "Device class"), $"0x{p.DevClass:X2}"));
+        r.Add((L.T("USB adresi", "USB address"), p.Address.ToString()));
+        r.Add((L.T("Açık boru (endpoint) sayısı", "Open pipes (endpoints)"), p.OpenPipes.ToString()));
+        r.Add((L.T("Hub mı", "Is hub"), p.IsHub ? L.T("Evet", "Yes") : L.T("Hayır", "No")));
+        r.Add((L.T("Alt işlevler", "Functions"), p.Functions.Count == 0 ? none : string.Join(" | ", p.Functions)));
+        r.Add((L.T("Aygıt örnek yolu", "Device instance path"), p.DeviceId ?? none));
+        r.Add((L.T("Sürücü anahtarı", "Driver key"), p.DriverKey ?? Unreadable));
+        r.Add((L.T("Eşleştirme yöntemi", "Matched by"), p.MatchedBy ?? L.T("eşleşmedi", "not matched")));
         return r;
     }
 
@@ -627,9 +645,9 @@ public static class UsbTopology
 
     public static string GetContainer(string id)
     {
-        if (Native.CM_Locate_DevNodeW(out uint inst, id, 0) != Native.CR_SUCCESS) return "yok";
-        return Native.GetProperty(inst, Native.ContainerId) is Guid g ? g.ToString("B") : "yok";
+        if (Native.CM_Locate_DevNodeW(out uint inst, id, 0) != Native.CR_SUCCESS) return Topology.None;
+        return Native.GetProperty(inst, Native.ContainerId) is Guid g ? g.ToString("B") : Topology.None;
     }
 
-    public static bool IsRealContainer(string c) => c != "yok" && !string.Equals(c, NullContainer, StringComparison.OrdinalIgnoreCase);
+    public static bool IsRealContainer(string c) => c.StartsWith('{') && !string.Equals(c, NullContainer, StringComparison.OrdinalIgnoreCase);
 }

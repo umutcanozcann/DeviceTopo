@@ -11,24 +11,24 @@ public sealed record RateInfo(string Kind, double? InBps, double? OutBps, string
     public double Total => (InBps ?? 0) + (OutBps ?? 0);
 
     public string Text => Off
-        ? "ölçüm kapalı (araç çubuğunda \"Ağ aygıtı hızını ölç\")"
+        ? L.T("ölçüm kapalı (araç çubuğunda \"Ağ aygıtı hızını ölç\")", "measurement off (toolbar: \"Measure network device rate\")")
         : InBps is null && OutBps is null
-        ? "ölçülüyor…"
+        ? L.T("ölçülüyor…", "measuring…")
         : Kind == "disk"
-            ? $"okuma {Fmt(InBps)} · yazma {Fmt(OutBps)}"
-            : $"alma {Fmt(InBps)} · gönderme {Fmt(OutBps)}";
+            ? L.T($"okuma {Fmt(InBps)} · yazma {Fmt(OutBps)}", $"read {Fmt(InBps)} · write {Fmt(OutBps)}")
+            : L.T($"alma {Fmt(InBps)} · gönderme {Fmt(OutBps)}", $"receive {Fmt(InBps)} · send {Fmt(OutBps)}");
 
     public string Short => Off
-        ? "ölçüm kapalı"
+        ? L.T("ölçüm kapalı", "measurement off")
         : InBps is null && OutBps is null
-        ? "ölçülüyor…"
-        : Kind == "disk" ? $"↓ {Fmt(InBps)}  ↑ {Fmt(OutBps)}" : $"↓ {Fmt(InBps)}  ↑ {Fmt(OutBps)}";
+        ? L.T("ölçülüyor…", "measuring…")
+        : $"↓ {Fmt(InBps)}  ↑ {Fmt(OutBps)}";
 
     public static string Fmt(double? bps)
     {
         if (bps is null) return "—";
         double v = bps.Value;
-        var tr = CultureInfo.GetCultureInfo("tr-TR");
+        var tr = L.Num;
         if (v >= 1e9) return (v / 1e9).ToString("0.00", tr) + " GB/s";
         if (v >= 1e6) return (v / 1e6).ToString("0.0", tr) + " MB/s";
         if (v >= 1e3) return (v / 1e3).ToString("0.0", tr) + " KB/s";
@@ -101,7 +101,7 @@ public sealed class UsbRateMeter
                     nics ??= Nics();
                     counters = ReadNet(n.Id, nics, out string? nicName);
                     k = "ağ";
-                    if (counters != null) sources.Add($"ağ arayüzü sayaçları ({nicName})");
+                    if (counters != null) sources.Add(L.T($"ağ arayüzü sayaçları ({nicName})", $"network interface counters ({nicName})"));
                 }
                 if (counters is null) continue;
 
@@ -124,7 +124,7 @@ public sealed class UsbRateMeter
             if (any)
                 result[port.Device.Id] = new RateInfo(kind!, ready ? inSum : null, ready ? outSum : null, string.Join("; ", sources));
             else if (netOff)
-                result[port.Device.Id] = new RateInfo("ağ", null, null, "kapalı: ağ sürücüsüne sorgu gönderilmiyor", Off: true);
+                result[port.Device.Id] = new RateInfo("ağ", null, null, L.T("kapalı: ağ sürücüsüne sorgu gönderilmiyor", "off: no queries are sent to the network driver"), Off: true);
         }
 
         foreach (var k in _prev.Keys.Where(k => !seen.Contains(k)).ToList()) _prev.Remove(k);

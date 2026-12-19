@@ -30,12 +30,13 @@ internal static class Program
             return 0;
         }
         if (args.Length == 3 && args[0] == "--bildirimtest") return NotifyTest(args[1], args[2]);
+        if (args.Length == 3 && args[0] == "--diltest") return LanguageTest(args[1], args[2] == "tray");
 
         bool usb = args.Length == 1 && args[0] == "--usb";
         bool tray = args.Length == 1 && args[0] == "--tray";
         if (!usb && !tray)
         {
-            Application.Run(new MainForm());
+            RunMain();
             return 0;
         }
 
@@ -84,6 +85,62 @@ internal static class Program
         t.Start();
         Application.Run(app);
         return 0;
+    }
+
+    /// <summary>
+    /// Dil sınaması: ana pencere (ya da tepsi uygulaması + USB penceresi) açılır, dil gerçek yoldan (L.Set) iki kez
+    /// değiştirilir; her adımda açık pencerelerin başlığı ve boyutu dosyaya yazılır. Sonunda kullanıcının dil ayarı geri konur.
+    /// </summary>
+    private static int LanguageTest(string outPath, bool tray)
+    {
+        string? saved = Ayarlar.Dil;
+        bool orig = L.En;
+        var sb = new StringBuilder();
+        void Log(string step) => sb.AppendLine($"{step} | en={L.En} | " + string.Join(" || ",
+            Application.OpenForms.Cast<Form>().Select(f => $"{f.Text} [{f.Bounds.Width}x{f.Bounds.Height}@{f.Bounds.X},{f.Bounds.Y}]")));
+        TrayApp? app = tray ? new TrayApp(true, null, null) : null;
+        var t = new System.Windows.Forms.Timer { Interval = 3000 };
+        int step = 0;
+        t.Tick += (_, _) =>
+        {
+            step++;
+            if (step == 1) { Log("1 acilis"); L.Set(!orig); }
+            else if (step == 2) { Log("2 degisti"); L.Set(orig); }
+            else if (step == 3)
+            {
+                Log("3 geri");
+                t.Stop();
+                Ayarlar.Dil = saved;
+                File.WriteAllText(outPath, sb.ToString(), new UTF8Encoding(false));
+                if (app != null) app.Cik();
+                else foreach (var f in Application.OpenForms.Cast<Form>().ToList()) f.Close();
+            }
+        };
+        t.Start();
+        if (app != null)
+        {
+            Application.Run(app);
+            return 0;
+        }
+        RunMain();
+        return 0;
+    }
+
+    /// <summary>Ana pencere; dil değişince aynı yer ve boyutta yeniden açılır.</summary>
+    private static void RunMain()
+    {
+        do
+        {
+            MainForm.RestartRequested = false;
+            var form = new MainForm();
+            if (MainForm.RestartBounds is { } b)
+            {
+                form.StartPosition = FormStartPosition.Manual;
+                form.Bounds = b;
+                form.WindowState = MainForm.RestartState;
+            }
+            Application.Run(form);
+        } while (MainForm.RestartRequested);
     }
 
     private static int UsbDump(string path)

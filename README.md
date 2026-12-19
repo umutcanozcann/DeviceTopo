@@ -16,7 +16,7 @@ Both are self-contained Windows x64 builds; no separate .NET runtime installatio
 - Inspect USB link standards and measurable data flow. USB network-adapter speed polling is off by default because it may disrupt some adapters.
 - Export the USB diagram as PNG and export device data.
 
-The current application interface is in Turkish.
+The interface is available in English and Turkish. Switch it with the 🌐 picker on the toolbar or the tray menu's 🌐 Language item. On first run it follows the Windows display language. Releases up to v1.2.0 are Turkish only.
 
 ## Build from source
 

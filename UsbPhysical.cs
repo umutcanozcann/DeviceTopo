@@ -76,10 +76,10 @@ public sealed class PHub : PNode
     {
         get
         {
-            if (IsRoot) return "Kök hub · " + Main.Name;
-            if (Halves.Count == 2) return "USB 3.x hub (USB 2 + USB 3 yarıları birleşik)";
-            if (Main.HubType == 3) return "USB 3.x hub (yalnız USB 3 yarısı görünüyor)";
-            if (Main.Upstream is { SSCapable: true }) return "USB 3.x hub — USB 2 hızında çalışıyor";
+            if (IsRoot) return L.T("Kök hub · ", "Root hub · ") + Main.Name;
+            if (Halves.Count == 2) return L.T("USB 3.x hub (USB 2 + USB 3 yarıları birleşik)", "USB 3.x hub (USB 2 + USB 3 halves merged)");
+            if (Main.HubType == 3) return L.T("USB 3.x hub (yalnız USB 3 yarısı görünüyor)", "USB 3.x hub (only the USB 3 half is visible)");
+            if (Main.Upstream is { SSCapable: true }) return L.T("USB 3.x hub — USB 2 hızında çalışıyor", "USB 3.x hub — running at USB 2 speed");
             return UsbTopology.HubTypeText(Main);
         }
     }

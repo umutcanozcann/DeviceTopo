@@ -1,4 +1,4 @@
-using System.Drawing.Drawing2D;
+﻿using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 
 namespace DeviceTopo;
@@ -338,7 +338,7 @@ internal sealed class UsbCanvas : Control
         Label(g, hub.Kind, _fSmall, UsbColors.Muted, new RectangleF(hd.X + 10, hd.Y + 21, hd.Width - 18, 16));
 
         int connected = hub.Ports.Count(p => p.AnyConnected);
-        string line3 = $"{hub.Ports.Count} port · {connected} dolu";
+        string line3 = L.T($"{hub.Ports.Count} port · {connected} dolu", $"{hub.Ports.Count} ports · {connected} in use");
         if (hub.VidPid.Length > 0) line3 += " · " + hub.VidPid;
         float l3w = hd.Width - 18;
         if (sum.Any)
@@ -361,7 +361,7 @@ internal sealed class UsbCanvas : Control
         if (!hub.SummaryRow.IsEmpty)
         {
             int hidden = collapsed ? hub.Ports.Count : hub.Ports.Count(p => p.Bounds.IsEmpty);
-            string t = collapsed ? $"▸ {hidden} port gizli — açmak için tıklayın" : $"+ {hidden} boş port gizli";
+            string t = collapsed ? L.T($"▸ {hidden} port gizli — açmak için tıklayın", $"▸ {hidden} ports hidden — click to expand") : L.T($"+ {hidden} boş port gizli", $"+ {hidden} empty ports hidden");
             Label(g, t, _fSmall, UsbColors.Muted, new RectangleF(hub.SummaryRow.X + 10, hub.SummaryRow.Y, hub.SummaryRow.Width - 20, RowH));
         }
     }
@@ -402,7 +402,7 @@ internal sealed class UsbCanvas : Control
         if (p.TypeC) bx = Badge(g, "C", bx, r, null, idle);
         if (p.PropsOk && !p.UserConnectable)
         {
-            Label(g, "dahili", _fSmall, idle, new RectangleF(bx, r.Y, 40, RowH));
+            Label(g, L.T("dahili", "internal"), _fSmall, idle, new RectangleF(bx, r.Y, 40, RowH));
             bx += 40;
         }
 
@@ -418,7 +418,7 @@ internal sealed class UsbCanvas : Control
         {
             var child = p.Children.FirstOrDefault();
             var (lane, dual) = child is null ? (p.Ss is { Connected: true } ? p.Ss : p.Hs, false) : UplinkOf(child);
-            txt = lane is null ? "bağlı" : UsbTopology.LinkShort(lane);
+            txt = lane is null ? L.T("bağlı", "connected") : UsbTopology.LinkShort(lane);
             if (dual) txt += " + USB 2";
             col = lane is null ? UsbColors.Muted : UsbColors.Of(lane.Link);
             if (lane is { Underperforming: true })
@@ -429,7 +429,7 @@ internal sealed class UsbCanvas : Control
         }
         else
         {
-            txt = "boş";
+            txt = L.T("boş", "empty");
             col = idle;
         }
         Label(g, txt, p.AnyConnected ? _fPort : _fSmall, col, new RectangleF(bx, r.Y, r.Right - bx - 10, RowH), RightAlign);
@@ -491,21 +491,21 @@ internal sealed class UsbCanvas : Control
         }
 
         if (Rates.TryGetValue(port.DeviceId ?? "", out var rate))
-            Label(g, "Veri akışı: " + rate.Short, _fText, rate.Total > 1024 ? UsbColors.Live : Color.FromArgb(80, 90, 100), new RectangleF(x, y, w, 17));
+            Label(g, L.T("Veri akışı: ", "Data rate: ") + rate.Short, _fText, rate.Total > 1024 ? UsbColors.Live : Color.FromArgb(80, 90, 100), new RectangleF(x, y, w, 17));
         else
-            Label(g, "Veri akışı: ölçülemiyor (sayaç yok)", _fSmall, Color.FromArgb(160, 166, 172), new RectangleF(x, y, w, 17));
+            Label(g, L.T("Veri akışı: ölçülemiyor (sayaç yok)", "Data rate: not measurable (no counters)"), _fSmall, Color.FromArgb(160, 166, 172), new RectangleF(x, y, w, 17));
         y += 17;
 
         if (port.Underperforming)
         {
             string cap = port.SSPCapable ? "SuperSpeed+" : "USB 3";
-            Label(g, $"⚠ {cap} destekli, düşük hızda çalışıyor", _fSmall, UsbColors.Warn, new RectangleF(x, y, w, 16));
+            Label(g, L.T($"⚠ {cap} destekli, düşük hızda çalışıyor", $"⚠ {cap} capable, running at lower speed"), _fSmall, UsbColors.Warn, new RectangleF(x, y, w, 16));
             y += 16;
         }
         if (port.Device is null)
-            Label(g, "Windows aygıt düğümü eşleşmedi", _fSmall, UsbColors.Error, new RectangleF(x, y, w, 16));
+            Label(g, L.T("Windows aygıt düğümü eşleşmedi", "No matching Windows device node"), _fSmall, UsbColors.Error, new RectangleF(x, y, w, 16));
         else if (port.Device.HasProblem)
-            Label(g, "Sorun: " + Topology.StatusText(port.Device), _fSmall, UsbColors.Error, new RectangleF(x, y, w, 16));
+            Label(g, L.T("Sorun: ", "Problem: ") + Topology.StatusText(port.Device), _fSmall, UsbColors.Error, new RectangleF(x, y, w, 16));
     }
 
     // ---------------- etkileşim ----------------

@@ -16,13 +16,16 @@ public sealed record UsbArrival(
     /// <summary>Başlıkta "USB 3/2" zaten yazdığından: yalnız hız ve kip (ör. "5 Gbit/s · SuperSpeed").</summary>
     public string ModeText => Link switch
     {
-        UsbLink.Low => "1,5 Mbit/s · Low Speed",
+        UsbLink.Low => L.T("1,5 Mbit/s · Low Speed", "1.5 Mbit/s · Low Speed"),
         UsbLink.Full => "12 Mbit/s · Full Speed",
         UsbLink.High => "480 Mbit/s · High Speed",
         UsbLink.Super => "5 Gbit/s · SuperSpeed",
-        UsbLink.SuperPlus => LinkText.Replace("USB 3 · ", "") + " · SuperSpeed+",
-        _ => LinkText,
-    } + (LinkText.Contains("+ USB 2") ? " (+ USB 2 hattı)" : "");
+        UsbLink.SuperPlus => LinkText.Replace(DualSuffix, "").Replace("USB 3 · ", "") + " · SuperSpeed+",
+        _ => LinkText.Replace(DualSuffix, ""),
+    } + (LinkText.Contains(DualSuffix) ? DualSuffix : "");
+
+    /// <summary>USB 3 hub'ın USB 2 yarısı da bağlıysa hız metnine eklenen ek.</summary>
+    public static string DualSuffix => L.T(" (+ USB 2 hattı)", " (+ USB 2 lane)");
 }
 
 /// <summary>
@@ -175,13 +178,13 @@ internal sealed class UsbWatcher : NativeWindow, IDisposable
             {
                 foreach (var child in pp.Children)
                 {
-                    string where = $"{(hub.IsRoot ? "Bilgisayardaki port" : hub.Title)} · {pp.Label}";
+                    string where = $"{(hub.IsRoot ? L.T("Bilgisayardaki port", "Port on this computer") : hub.Title)} · {pp.Label}";
                     if (child is PHub h)
                     {
                         var lane = h.Uplink;
                         bool dual = h.UplinkSs is { Connected: true } && h.UplinkHs is { Connected: true };
                         var link = lane?.Link ?? UsbLink.Unknown;
-                        string text = lane is null ? "hız okunamadı" : UsbTopology.LinkShort(lane) + (dual ? " (+ USB 2 hattı)" : "");
+                        string text = lane is null ? L.T("hız okunamadı", "speed unreadable") : UsbTopology.LinkShort(lane) + (dual ? UsbArrival.DualSuffix : "");
                         // USB 3 hub'ın USB 2 yarısı önce görünebilir; SuperSpeed yarısı da gelsin diye kısa süre beklenir.
                         bool twinPending = h.Halves.Count == 1 && h.Main.HubType == 2 && h.Main.Upstream is { SSCapable: true } && pp.Ss != null;
                         list.Add((new UsbArrival(h.Key, h.Title, link, text, true, h.Ports.Count, where, Warn(lane, pp)), h.Main.Device != null && !twinPending));
@@ -203,9 +206,12 @@ internal sealed class UsbWatcher : NativeWindow, IDisposable
         if (lane is not { Underperforming: true }) return null;
         if (lane.SSCapable && !lane.OperatingSS)
             return pp.Ss is null
-                ? "Aygıt USB 3 destekliyor ama bu port yalnız USB 2. USB 3 (mavi) bir porta takın."
-                : "Aygıt USB 3 destekliyor ama USB 2 hızında bağlandı. Kablo ya da ara hub USB 2 olabilir.";
-        return "Aygıt SuperSpeed+ (10/20 Gbit/s) destekliyor; bağlantı 5 Gbit/s'de kaldı (port, hub ya da kablo sınırı).";
+                ? L.T("Aygıt USB 3 destekliyor ama bu port yalnız USB 2. USB 3 (mavi) bir porta takın.",
+                      "The device supports USB 3 but this port is USB 2 only. Plug it into a USB 3 (blue) port.")
+                : L.T("Aygıt USB 3 destekliyor ama USB 2 hızında bağlandı. Kablo ya da ara hub USB 2 olabilir.",
+                      "The device supports USB 3 but connected at USB 2 speed. The cable or an intermediate hub may be USB 2.");
+        return L.T("Aygıt SuperSpeed+ (10/20 Gbit/s) destekliyor; bağlantı 5 Gbit/s'de kaldı (port, hub ya da kablo sınırı).",
+                   "The device supports SuperSpeed+ (10/20 Gbit/s); the link stayed at 5 Gbit/s (port, hub or cable limit).");
     }
 
     public void Dispose()

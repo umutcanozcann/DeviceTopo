@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 
 namespace DeviceTopo;
 
@@ -14,8 +14,8 @@ public sealed class MainForm : Form
     private readonly ListView _details = new() { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, GridLines = true };
     private readonly ListView _log = new() { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true };
     private readonly ImageList _images = new() { ColorDepth = ColorDepth.Depth32Bit };
-    private readonly ToolStripTextBox _search = new() { AutoSize = false, Width = 220, ToolTipText = "Ad ya da aygıt yolunda ara (Enter / F3: sonraki)" };
-    private readonly ToolStripButton _showLocation = new("Konum bilgisi") { CheckOnClick = true, Checked = true };
+    private readonly ToolStripTextBox _search = new() { AutoSize = false, Width = 220, ToolTipText = L.T("Ad ya da aygıt yolunda ara (Enter / F3: sonraki)", "Search name or device path (Enter / F3: next)") };
+    private readonly ToolStripButton _showLocation = new(L.T("Konum bilgisi", "Location info")) { CheckOnClick = true, Checked = true };
     private readonly ToolStripStatusLabel _status = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
     private readonly ToolStripStatusLabel _lastChange = new();
 
@@ -31,7 +31,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "DeviceTopo — Aygıt Bağlantı Topolojisi (canlı)";
+        Text = L.T("DeviceTopo — Aygıt Bağlantı Topolojisi (canlı)", "DeviceTopo — Device Connection Topology (live)");
         Width = 1280;
         Height = 820;
         StartPosition = FormStartPosition.CenterScreen;
@@ -43,36 +43,37 @@ public sealed class MainForm : Form
         _images.Images.Add(SystemIcons.Application.ToBitmap());
         _tree.ImageList = _images;
 
-        _details.Columns.Add("Özellik", 190);
-        _details.Columns.Add("Değer", 520);
-        _log.Columns.Add("Saat", 80);
-        _log.Columns.Add("Olay", 90);
-        _log.Columns.Add("Aygıt", 300);
-        _log.Columns.Add("Ayrıntı", 420);
+        _details.Columns.Add(L.T("Özellik", "Property"), 190);
+        _details.Columns.Add(L.T("Değer", "Value"), 520);
+        _log.Columns.Add(L.T("Saat", "Time"), 80);
+        _log.Columns.Add(L.T("Olay", "Event"), 90);
+        _log.Columns.Add(L.T("Aygıt", "Device"), 300);
+        _log.Columns.Add(L.T("Ayrıntı", "Detail"), 420);
 
         var right = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
         right.Panel1.Controls.Add(_details);
         right.Panel2.Controls.Add(_log);
-        right.Panel2.Controls.Add(new Label { Text = "Son değişiklikler", Dock = DockStyle.Top, Height = 22, Padding = new Padding(4, 4, 0, 0) });
+        right.Panel2.Controls.Add(new Label { Text = L.T("Son değişiklikler", "Recent changes"), Dock = DockStyle.Top, Height = 22, Padding = new Padding(4, 4, 0, 0) });
 
         var main = new SplitContainer { Dock = DockStyle.Fill };
         main.Panel1.Controls.Add(_tree);
         main.Panel2.Controls.Add(right);
 
         var tools = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden };
-        tools.Items.Add(new ToolStripButton("Yenile", null, (_, _) => RequestScan()) { ToolTipText = "F5" });
-        tools.Items.Add(new ToolStripButton("Tümünü aç", null, (_, _) => _tree.ExpandAll()));
-        tools.Items.Add(new ToolStripButton("Tümünü kapat", null, (_, _) => { _tree.CollapseAll(); if (_tree.Nodes.Count > 0) _tree.Nodes[0].Expand(); }));
+        tools.Items.Add(new ToolStripButton(L.T("Yenile", "Refresh"), null, (_, _) => RequestScan()) { ToolTipText = "F5" });
+        tools.Items.Add(new ToolStripButton(L.T("Tümünü aç", "Expand all"), null, (_, _) => _tree.ExpandAll()));
+        tools.Items.Add(new ToolStripButton(L.T("Tümünü kapat", "Collapse all"), null, (_, _) => { _tree.CollapseAll(); if (_tree.Nodes.Count > 0) _tree.Nodes[0].Expand(); }));
         tools.Items.Add(new ToolStripSeparator());
         tools.Items.Add(_showLocation);
         tools.Items.Add(new ToolStripSeparator());
-        tools.Items.Add(new ToolStripLabel("Ara:"));
+        tools.Items.Add(new ToolStripLabel(L.T("Ara:", "Search:")));
         tools.Items.Add(_search);
-        tools.Items.Add(new ToolStripButton("Sonraki", null, (_, _) => FindNext()));
+        tools.Items.Add(new ToolStripButton(L.T("Sonraki", "Next"), null, (_, _) => FindNext()));
         tools.Items.Add(new ToolStripSeparator());
-        tools.Items.Add(new ToolStripButton("Dışa aktar…", null, (_, _) => Export()));
+        tools.Items.Add(new ToolStripButton(L.T("Dışa aktar…", "Export…"), null, (_, _) => Export()));
         tools.Items.Add(new ToolStripSeparator());
-        tools.Items.Add(new ToolStripButton("USB Topolojisi", null, (_, _) => OpenUsb()) { ToolTipText = "USB hub ve aygıtlarının görsel şeması (Ctrl+U)" });
+        tools.Items.Add(new ToolStripButton(L.T("USB Topolojisi", "USB Topology"), null, (_, _) => OpenUsb()) { ToolTipText = L.T("USB hub ve aygıtlarının görsel şeması (Ctrl+U)", "Visual diagram of USB hubs and devices (Ctrl+U)") });
+        tools.Items.Add(L.Picker());
 
         var statusBar = new StatusStrip();
         statusBar.Items.Add(_status);
@@ -83,8 +84,8 @@ public sealed class MainForm : Form
         Controls.Add(statusBar);
 
         var menu = new ContextMenuStrip();
-        menu.Items.Add("Aygıt örnek yolunu kopyala", null, (_, _) => { if (_tree.SelectedNode?.Tag is string id) Clipboard.SetText(id); });
-        menu.Items.Add("Ayrıntıları kopyala", null, (_, _) => CopyDetails());
+        menu.Items.Add(L.T("Aygıt örnek yolunu kopyala", "Copy device instance path"), null, (_, _) => { if (_tree.SelectedNode?.Tag is string id) Clipboard.SetText(id); });
+        menu.Items.Add(L.T("Ayrıntıları kopyala", "Copy details"), null, (_, _) => CopyDetails());
         _tree.ContextMenuStrip = menu;
         _tree.NodeMouseClick += (_, e) => { if (e.Button == MouseButtons.Right) _tree.SelectedNode = e.Node; };
         _tree.AfterSelect += (_, _) => ShowDetails();
@@ -110,8 +111,28 @@ public sealed class MainForm : Form
             _safetyNet.Start();
             _highlightTimer.Start();
             RequestScan();
+            if (ReopenUsb) { ReopenUsb = false; OpenUsb(); }
         };
+        L.Changed += LanguageChanged;
+        FormClosed += (_, _) => L.Changed -= LanguageChanged;
     }
+
+    /// <summary>Dil değişince pencere aynı yer ve boyutta yeniden açılır (Program.Main döngüsü).</summary>
+    public static bool RestartRequested;
+    public static Rectangle? RestartBounds;
+    public static FormWindowState RestartState;
+    private static bool ReopenUsb;
+
+    private void LanguageChanged() => BeginInvoke(() =>
+    {
+        if (IsDisposed) return;
+        RestartRequested = true;
+        RestartBounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+        RestartState = WindowState == FormWindowState.Minimized ? FormWindowState.Normal : WindowState;
+        ReopenUsb = _usb is { IsDisposed: false };
+        _usb?.Close();
+        Close();
+    });
 
     /// <summary>Windows, aygıt ağacı her değiştiğinde üst düzey pencerelere DBT_DEVNODES_CHANGED yollar.</summary>
     protected override void WndProc(ref Message m)
@@ -138,12 +159,13 @@ public sealed class MainForm : Form
                 sw.Stop();
                 if (IsDisposed) return;
                 Apply(snap);
-                _status.Text = $"{snap.Count} aygıt bağlı · son tarama {DateTime.Now:HH:mm:ss} ({sw.ElapsedMilliseconds} ms) · canlı izleme açık";
+                _status.Text = L.T($"{snap.Count} aygıt bağlı · son tarama {DateTime.Now:HH:mm:ss} ({sw.ElapsedMilliseconds} ms) · canlı izleme açık",
+                                  $"{snap.Count} devices present · last scan {DateTime.Now:HH:mm:ss} ({sw.ElapsedMilliseconds} ms) · live monitoring on");
             } while (_rescanRequested);
         }
         catch (Exception ex)
         {
-            _status.Text = "Tarama hatası: " + ex.Message;
+            _status.Text = L.T("Tarama hatası: ", "Scan error: ") + ex.Message;
         }
         finally
         {
@@ -165,9 +187,9 @@ public sealed class MainForm : Form
             {
                 if (!_nodes.Remove(d.Id, out var node)) continue;
                 node.BackColor = RemovedColor;
-                node.Text = NodeText(d) + "   (çıkarıldı)";
+                node.Text = NodeText(d) + L.T("   (çıkarıldı)", "   (removed)");
                 _highlights.Add((node, DateTime.Now.AddSeconds(HighlightSeconds), true));
-                AddLog("Çıkarıldı", d, d.Location ?? "");
+                AddLog(L.T("Çıkarıldı", "Removed"), RemovedColor, d, d.Location ?? "");
             }
 
             foreach (var d in diff.Added) // ön-sıralı: üst aygıt önce gelir
@@ -180,7 +202,7 @@ public sealed class MainForm : Form
                 node.BackColor = AddedColor;
                 _highlights.Add((node, DateTime.Now.AddSeconds(HighlightSeconds), false));
                 for (var p = node.Parent; p != null; p = p.Parent) p.Expand();
-                AddLog("Bağlandı", d, d.Location ?? "");
+                AddLog(L.T("Bağlandı", "Connected"), AddedColor, d, d.Location ?? "");
             }
 
             foreach (var (old, now) in diff.Changed)
@@ -194,7 +216,7 @@ public sealed class MainForm : Form
                 }
                 node.BackColor = ChangedColor;
                 _highlights.Add((node, DateTime.Now.AddSeconds(HighlightSeconds), false));
-                AddLog("Değişti", now, DescribeChange(old, now));
+                AddLog(L.T("Değişti", "Changed"), ChangedColor, now, DescribeChange(old, now));
             }
         }
         finally
@@ -216,7 +238,7 @@ public sealed class MainForm : Form
         }
         else
         {
-            _lastChange.Text = $"Son değişiklik: {DateTime.Now:HH:mm:ss}  (+{diff.Added.Count} / −{diff.Removed.Count} / ~{diff.Changed.Count})";
+            _lastChange.Text = L.T("Son değişiklik: ", "Last change: ") + $"{DateTime.Now:HH:mm:ss}  (+{diff.Added.Count} / −{diff.Removed.Count} / ~{diff.Changed.Count})";
             if (_tree.SelectedNode?.Tag is string sel && diff.Changed.Any(c => c.New.Id.Equals(sel, StringComparison.OrdinalIgnoreCase)))
                 ShowDetails();
         }
@@ -225,12 +247,13 @@ public sealed class MainForm : Form
     private static string DescribeChange(DeviceInfo old, DeviceInfo now)
     {
         var parts = new List<string>();
-        if (old.Name != now.Name) parts.Add($"ad: {old.Name ?? "yok"} → {now.Name ?? "yok"}");
-        if (old.ParentId != now.ParentId) parts.Add($"üst aygıt: {old.ParentId ?? "yok"} → {now.ParentId ?? "yok"}");
-        if (old.Location != now.Location) parts.Add($"konum: {old.Location ?? "yok"} → {now.Location ?? "yok"}");
+        string none = Topology.None;
+        if (old.Name != now.Name) parts.Add($"{L.T("ad", "name")}: {old.Name ?? none} → {now.Name ?? none}");
+        if (old.ParentId != now.ParentId) parts.Add($"{L.T("üst aygıt", "parent")}: {old.ParentId ?? none} → {now.ParentId ?? none}");
+        if (old.Location != now.Location) parts.Add($"{L.T("konum", "location")}: {old.Location ?? none} → {now.Location ?? none}");
         if (old.Status != now.Status || old.Problem != now.Problem)
-            parts.Add($"durum: {Topology.StatusText(old)} → {Topology.StatusText(now)}");
-        if (old.Class != now.Class) parts.Add($"sınıf: {old.Class ?? "yok"} → {now.Class ?? "yok"}");
+            parts.Add($"{L.T("durum", "status")}: {Topology.StatusText(old)} → {Topology.StatusText(now)}");
+        if (old.Class != now.Class) parts.Add($"{L.T("sınıf", "class")}: {old.Class ?? none} → {now.Class ?? none}");
         return string.Join("; ", parts);
     }
 
@@ -297,12 +320,12 @@ public sealed class MainForm : Form
         }
     }
 
-    private void AddLog(string kind, DeviceInfo d, string detail)
+    private void AddLog(string kind, Color color, DeviceInfo d, string detail)
     {
         var item = new ListViewItem(new[] { DateTime.Now.ToString("HH:mm:ss"), kind, d.Name ?? d.Id, detail })
         {
             ToolTipText = d.Id,
-            BackColor = kind switch { "Bağlandı" => AddedColor, "Çıkarıldı" => RemovedColor, _ => ChangedColor },
+            BackColor = color,
             ForeColor = Color.Black,
         };
         _log.Items.Insert(0, item);
@@ -357,7 +380,7 @@ public sealed class MainForm : Form
                 return;
             }
         }
-        _lastChange.Text = $"\"{term}\" bulunamadı";
+        _lastChange.Text = L.T($"\"{term}\" bulunamadı", $"\"{term}\" not found");
     }
 
     private UsbTopoForm? _usb;
@@ -389,20 +412,20 @@ public sealed class MainForm : Form
     {
         using var dlg = new SaveFileDialog
         {
-            Filter = "Metin dosyası (*.txt)|*.txt",
-            FileName = $"aygit_topolojisi_{DateTime.Now:yyyyMMdd_HHmmss}.txt",
+            Filter = L.T("Metin dosyası (*.txt)|*.txt", "Text file (*.txt)|*.txt"),
+            FileName = L.T("aygit_topolojisi_", "device_topology_") + $"{DateTime.Now:yyyyMMdd_HHmmss}.txt",
         };
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
         var sb = new StringBuilder();
-        sb.AppendLine($"Aygıt bağlantı topolojisi — {Environment.MachineName} — {DateTime.Now:dd.MM.yyyy HH:mm:ss} — {_current.Count} aygıt");
+        sb.AppendLine(L.T("Aygıt bağlantı topolojisi", "Device connection topology") + $" — {Environment.MachineName} — {DateTime.Now.ToString(L.DateTimeFormat)} — {_current.Count} " + L.T("aygıt", "devices"));
         sb.AppendLine();
         void Walk(TreeNodeCollection nodes, int depth)
         {
             foreach (TreeNode n in nodes)
             {
                 if (n.Tag is not string id || !_current.TryGetValue(id, out var d)) continue;
-                sb.Append(' ', depth * 2).Append(d.Name ?? "(ad yok)");
+                sb.Append(' ', depth * 2).Append(d.Name ?? L.T("(ad yok)", "(no name)"));
                 if (d.Location != null) sb.Append($"  [{d.Location}]");
                 sb.Append($"  <{d.Id}>");
                 if (d.HasProblem) sb.Append($"  !! {Topology.StatusText(d)}");
