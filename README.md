@@ -31,4 +31,6 @@ To build the self-contained installer on Windows, run `Kurulum\kurulum_olustur.p
 
 > The `--teshis` and `--oku` options are for diagnostics and read-load testing. `--oku` can perform heavy reads on selected disks; use caution on production machines. Diagnostic logs and local build outputs are not included in this repository.
 
-Version: 1.2.0. No license has been specified. Publicly readable source code does not by itself grant permission to reuse or redistribute it.
+## License
+
+Proprietary — © HopeTech. All rights reserved. See [LICENSE](LICENSE): you may read the source and install and use the official release builds; copying, modification and redistribution require written permission.
