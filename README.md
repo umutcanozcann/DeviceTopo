@@ -2,12 +2,12 @@
 
 A live device-tree and USB connection topology viewer for Windows 10 and 11.
 
-## Download — v1.2.0 (Windows x64)
+## Download — v1.3.0 (Windows x64)
 
-- [Installer](https://github.com/umutcanozcann/DeviceTopo/releases/download/v1.2.0/DeviceTopoUSB_Kurulum_1.2.0.exe) — SHA-256: `4afbd444d72888d888ecf579e02e1c49ccccba05c34bf92d0f048bb70b47ac03`
-- [Standalone executable](https://github.com/umutcanozcann/DeviceTopo/releases/download/v1.2.0/DeviceTopo.exe) — SHA-256: `99605885231f9e75951bd7bc2f88836ce027836568ae7b066116794c5a76330a`
+- [Installer](https://github.com/umutcanozcann/DeviceTopo/releases/download/v1.3.0/DeviceTopoUSB_Kurulum_1.3.0.exe) — SHA-256: `b1204ade3221bdff25d57565bc83849417174ce88b35d887732d8a8c9d6e362c`
+- [Standalone executable](https://github.com/umutcanozcann/DeviceTopo/releases/download/v1.3.0/DeviceTopo.exe) — SHA-256: `bd3ced3b05ade744341b7945c3bd5a59d80fb9d48c005461085445141a69312d`
 
-Both are self-contained Windows x64 builds; no separate .NET runtime installation is needed. The binaries are not code-signed, so Windows SmartScreen may display a warning. See the [release page](https://github.com/umutcanozcann/DeviceTopo/releases/tag/v1.2.0).
+Both are self-contained Windows x64 builds; no separate .NET runtime installation is needed. The binaries are not code-signed, so Windows SmartScreen may display a warning. See the [release page](https://github.com/umutcanozcann/DeviceTopo/releases/tag/v1.3.0).
 
 ## Features
 
